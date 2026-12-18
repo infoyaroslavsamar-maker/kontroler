@@ -247,7 +247,7 @@ const pst=num=>{const o=P.filter(p=>p.num===num&&isOpen(p));return o.some(p=>p.s
 const sst=slot=>SLOT[slot]?pst(SLOT[slot]):'empty';
 const isSlot=loc=>/^[A-Z]-\d\d-\d$/.test(loc||'');
 const rackOf=loc=>isSlot(loc)?loc.slice(0,4):null;
-const rl=rid=>RACK[rid]||rid;
+const rl=rid=>RACK[rid]||'?';const hasL=rid=>!!RACK[rid];
 const locText=loc=>loc==='store'?'На складі':loc==='repair'?'У ремонті':loc?`Стелаж ${rl(loc.slice(0,4))} · ${FLOOR(+loc[5])}`:'—';
 const typeName=k=>{const t=TYPES.find(x=>x[0]===k);return t?`${t[0]} · ${t[1]}`:(k||'—')};
 const closed=m=>m&&(/p1s|p1p|x1|p2s|h2d/i.test(m.kind||'')||/p1s|p1p|x1|p2s|h2d/i.test(m.model||''));
@@ -329,13 +329,13 @@ const sheet=(html,b)=>{back=b||null;$('#sheet').innerHTML=`<div class="sbar">${b
 const close=()=>{$('#ov').hidden=true;back=null};
 let tt;const toast=s=>{const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
 const openRack=rid=>{const rows=[[5,6],[3,4],[1,2]];
- sheet(`<div class="sh-h"><div><h2>Стелаж ${esc(rl(rid))}</h2><small>Рамка — надійність за ${RDAYS} днів · лампочка — стан зараз</small></div>${canEdit()?`<button class="btn ghost sm" data-rlabel="${rid}">Змінити номер</button>`:''}</div>${rackSVG(rid)}<div class="legend"><span><i class="lg" style="background:var(--grn)"></i>90% і вище</span><span><i class="lg" style="background:var(--yel)"></i>70–89%</span><span><i class="lg" style="background:var(--red)"></i>нижче 70%</span></div>
+ sheet(`<div class="sh-h"><div><h2>${hasL(rid)?`Стелаж ${esc(rl(rid))}`:'Стелаж без номера'}</h2><small>Рамка — надійність за ${RDAYS} днів · лампочка — стан зараз</small></div>${canEdit()?`<button class="btn ${hasL(rid)?'ghost ':''}sm" data-rlabel="${rid}">${hasL(rid)?'Змінити номер':'Вписати номер'}</button>`:''}</div>${rackSVG(rid)}<div class="legend"><span><i class="lg" style="background:var(--grn)"></i>90% і вище</span><span><i class="lg" style="background:var(--yel)"></i>70–89%</span><span><i class="lg" style="background:var(--red)"></i>нижче 70%</span></div>
  <div class="rows">${rows.map((r,i)=>`<div class="flr">${3-i}-й поверх</div>`+r.map(p=>{const sl=`${rid}-${p}`,n=SLOT[sl];if(!n)return `<button class="row6 emp" data-slot="${sl}"><span class="num">—</span><span>Вільне місце<small>${p%2?'ліворуч':'праворуч'}</small></span><span class="mut">${canEdit()?'+ поставити':''}</span></button>`;
   const m=PR[n],s=pst(n),R=reliab(n);return `<button class="row6" data-pn="${esc(n)}"><span class="num">№${esc(n)}</span><span>${esc(typeName(m.kind))} · <b class="rel ${relCls(R.pct)}">${relTxt(R.pct)}</b><small>${p%2?'ліворуч':'праворуч'}</small></span><span class="pill ${s}">${SL[s]}</span></button>`}).join('')).join('')}</div>`)};
 const printerBody=num=>{const m=PR[num];const s=pst(num),ps=P.filter(p=>p.num===num);
  const ev=[];ps.forEach(p=>p.h.forEach((e,i)=>ev.push({k:'p',p,e,first:i===0,t:e.t})));MV.filter(x=>x.num===num).forEach(x=>ev.push({k:'m',m:x,t:x.t}));ev.sort((a,b)=>b.t-a.t);
  const fixes=ps.reduce((a,p)=>a+p.h.filter(e=>e.status==='green').length,0),onRack=isSlot(m.loc);
- const empties=Object.keys(RACK).sort((a,b)=>(+rl(a)||0)-(+rl(b)||0)||rl(a).localeCompare(rl(b))).flatMap(rid=>[1,2,3,4,5,6].map(p=>`${rid}-${p}`)).filter(sl=>!SLOT[sl]);
+ const empties=Object.keys(RACK).sort((a,b)=>(+rl(a)||0)-(+rl(b)||0)||rl(a).localeCompare(rl(b))||a.localeCompare(b)).flatMap(rid=>[1,2,3,4,5,6].map(p=>`${rid}-${p}`)).filter(sl=>!SLOT[sl]);
  const R=reliab(num);return `<div class="sh-h"><div><h2>Принтер №${esc(num)}</h2><small>${esc(locText(m.loc))}</small></div><span class="pill ${s}">${SL[s]}</span></div>
  <div class="relbox ${relCls(R.pct)}"><b>${relTxt(R.pct)}</b><span>надійність за ${RDAYS} днів<br>простій ${Math.round(R.down/36e5)} год · поломок ${R.brk}</span></div>
  <div class="kv"><div><span>Тип</span><b>${esc(typeName(m.kind))}</b></div><div><span>Модель</span><b>${esc(m.model||'—')}</b></div><div><span>Ремонтів</span><b>${fixes}</b></div></div>
@@ -364,7 +364,7 @@ const formEdit=num=>{const m=PR[num];sheet(`<div class="sh-h"><div><h2>Прин�
  <h3>Тип принтера</h3><div class="stc">${TYPES.map(([k,l])=>`<label class="opt"><input type="radio" name="ekind" value="${k}" ${(m.kind===k||(!TYPES.some(t=>t[0]===m.kind)&&k==='A1'))?'checked':''}><b>${k}</b> — ${l}</label>`).join('')}</div>
  <label>Модель<input type="text" id="emodel" value="${esc(m.model)}" autocomplete="off"></label>
  <p class="mut">Історія ремонтів іде разом із принтером, де б він не стояв.</p><button class="btn wide">Зберегти</button></form>`,'pn:'+num)};
-const formRack=rid=>sheet(`<div class="sh-h"><div><h2>Номер стелажа</h2><small>Зараз: ${esc(rl(rid))}</small></div></div><form id="frack" data-rid="${rid}"><label>Новий номер<input type="text" id="rlab" value="${esc(rl(rid))}" autocomplete="off"></label><button class="btn wide">Зберегти</button></form>`,rid);
+const formRack=rid=>sheet(`<div class="sh-h"><div><h2>Номер стелажа</h2><small>${hasL(rid)?`Зараз: ${esc(rl(rid))}`:'Номер ще не вписано'}</small></div></div><form id="frack" data-rid="${rid}"><label>Новий номер<input type="text" id="rlab" value="${esc(RACK[rid]||'')}" autocomplete="off" inputmode="numeric" autofocus></label><button class="btn wide">Зберегти</button></form>`,rid);
 const openList=w=>{const l=Object.values(PR).filter(p=>p.loc===w).sort((a,b)=>a.num.localeCompare(b.num,'uk',{numeric:true}));
  sheet(`<div class="sh-h"><div><h2>${w==='store'?'На складі':'У ремонті'}</h2><small>${l.length} принтерів</small></div></div>${l.map(p=>{const s=pst(p.num),mv=MV.filter(x=>x.num===p.num&&x.to===w).pop();return `<button class="li" data-pn="${esc(p.num)}"><b>№${esc(p.num)} · ${esc(p.kind)}</b><span>${mv?esc(mv.note||'')+' · '+ago(mv.t):''} <span class="pill ${s}">${SL[s]}</span></span></button>`}).join('')||'<p class="empty">Порожньо</p>'}
  ${canEdit()&&w==='store'?'<button class="btn ghost wide" data-newstore="1">+ Новий принтер на склад</button>':''}`)};
