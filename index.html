@@ -140,7 +140,7 @@ body.busy form button{pointer-events:none;opacity:.6}
 .clr{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:24px;color:var(--mut)}
 .sres{margin-bottom:10px}.sres.none{color:var(--mut);font-size:14px;margin:0 0 10px}
 .li .pill{margin-left:4px}.li .pill.green,.li .pill.red{color:#fff}.li .pill.yellow{color:#2a2000}
-.counts.two{grid-template-columns:1fr 1fr;margin-top:-6px}
+.counts.two{grid-template-columns:1fr 1fr;margin-top:-6px}.counts.one{grid-template-columns:1fr;margin-top:-6px}.btn.warn{background:var(--red)}
 .rack .emp .bx{fill:transparent;stroke:var(--mut);stroke-dasharray:6 5;stroke-width:2}
 .rack .et{fill:var(--mut);font:600 14px "IBM Plex Sans",sans-serif}.rack .et2{fill:var(--acc);font:600 13px "IBM Plex Sans",sans-serif}
 .rack g[data-slot]{cursor:pointer}
@@ -195,7 +195,6 @@ const demo=(()=>{const people=[{id:'u0',name:'Адміністратор',role:'
  P('122',[[100,'u1','Зсув шару.','','red'],[96,'u3','','Відкалібрував стіл, працює.','green']]);
  P('039',[[400,'u2','Засмічене сопло.','','red'],[398,'u2','','Почистив сопло.','green']]);
  const rp=printers.find(x=>x[0]==='200');moves.push({p:'200',f:rp[3],to:'repair',note:'Тріснув стіл',w:'u3',t:iso(26)});rp[3]='repair';
- printers.push(['217','A1','Bambu Lab A1','store']);moves.push({p:'217',f:null,to:'store',note:'Новий принтер',w:'u0',t:iso(70)});
  const tok={};const me=t=>{const id=tok[t];if(!id)throw new Error('AUTH');return people.find(p=>p.id===id)};
  const need=(u,r)=>{if(!r.includes(u.role))throw new Error('Немає прав для цієї дії')};
  const slotExists=l=>/^[AB]-\d\d-[1-6]$/.test(l);
@@ -276,7 +275,7 @@ const vMain=()=>{const c={red:0,yellow:0,green:0};Object.keys(SLOT).forEach(sl=>
  return `${banner()}${tabs()}
  <div class="search"><input type="text" id="q" value="${esc(q)}" placeholder="Пошук: номер принтера" inputmode="numeric" autocomplete="off" aria-label="Пошук за номером принтера">${q?'<button class="clr" data-clr="1" aria-label="Очистити">×</button>':''}</div>${searchRes()}
  <div class="counts"><button class="r ${filt==='red'?'on':''}" data-f="red" aria-pressed="${filt==='red'}"><b>${c.red}</b><span>не працюють</span></button><button class="y ${filt==='yellow'?'on':''}" data-f="yellow" aria-pressed="${filt==='yellow'}"><b>${c.yellow}</b><span>з проблемою</span></button><div class="g"><b>${c.green}</b><span>працюють</span></div></div>
- <div class="counts two"><button data-list="repair"><b>${rp}</b><span>у ремонті</span></button><button data-list="store"><b>${st}</b><span>на складі</span></button></div>
+ <div class="counts one"><button data-list="repair"><b>${rp}</b><span>у ремонті</span></button></div>
  ${plan()}`};
 let hDay='7',hNum='',hWho='';
 const vHist=()=>{const now=new Date();const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
@@ -317,23 +316,25 @@ const openPrinter=num=>{const m=PR[num];if(!m)return toast('Принтер не 
  const empties=Object.keys(RACK).sort((a,b)=>(+rl(a)||0)-(+rl(b)||0)||rl(a).localeCompare(rl(b))).flatMap(rid=>[1,2,3,4,5,6].map(p=>`${rid}-${p}`)).filter(sl=>!SLOT[sl]);
  sheet(`<div class="sh-h"><div><h2>Принтер №${esc(num)}</h2><small>${esc(locText(m.loc))}</small></div><span class="pill ${s}">${SL[s]}</span></div>
  <div class="kv"><div><span>Тип</span><b>${esc(typeName(m.kind))}</b></div><div><span>Модель</span><b>${esc(m.model||'—')}</b></div><div><span>Ремонтів</span><b>${fixes}</b></div></div>
- ${canEdit()?`<button class="btn wide" data-rep="${esc(num)}">Записати ремонт або проблему</button>
- <div class="row">${m.loc!=='repair'?`<button class="btn sec" data-mv="${esc(num)}" data-to="repair">Забрати в ремонт</button>`:''}${m.loc!=='store'?`<button class="btn sec" data-mv="${esc(num)}" data-to="store">Забрати на склад</button>`:''}</div>
+ ${canEdit()?`<div class="row"><button class="btn" data-rep="${esc(num)}">Записати ремонт</button><button class="btn warn" data-prob="${esc(num)}">Повідомити про проблему</button></div>
+ ${m.loc!=='repair'?`<button class="btn sec wide" data-mv="${esc(num)}" data-to="repair">Забрати в ремонт</button>`:''}
  ${!onRack?`<form id="fplace" data-num="${esc(num)}" class="row"><select id="plsel" aria-label="Вільне місце">${empties.length?empties.map(sl=>`<option value="${sl}">Стелаж ${esc(rl(sl.slice(0,4)))} · ${FLOOR(+sl[5])}</option>`).join(''):'<option value="">Вільних місць немає</option>'}</select><button class="btn" ${empties.length?'':'disabled'}>Поставити на стелаж</button></form>`:''}
  <button class="btn ghost wide" data-edit="${esc(num)}">Змінити номер, тип, модель</button>`:''}
  <h3>Історія</h3>${ev.length?`<div class="hist">${ev.map(x=>x.k==='p'?`<div class="he ${x.e.status}"><small>${dt(x.e.t)} · ${esc(u(x.e.w).name)} · ${SL[x.e.status]}</small>${x.e.text?`<p><b>${esc(x.e.text)}</b></p>`:(!x.first?`<p class="mut">до: ${esc(firstText(x.p))}</p>`:'')}${x.e.fix?`<p class="fix">Зроблено: ${esc(x.e.fix)}</p>`:''}</div>`:`<div class="he mv"><small>${dt(x.m.t)} · ${esc(u(x.m.w).name)}</small><p><b>${esc(mvText(x.m))}</b></p>${x.m.note&&x.m.f!==x.m.to?`<p class="mut">${esc(x.m.note)}</p>`:''}</div>`).join('')}</div>`:'<p class="empty">Ремонтів ще не було.</p>'}`,onRack?rackOf(m.loc):null)};
 const formMove=(num,to)=>sheet(`<div class="sh-h"><div><h2>${to==='repair'?'У ремонт':'На склад'} · №${esc(num)}</h2><small>Зараз: ${esc(locText(PR[num].loc))}. Місце на стелажі стане вільним.</small></div></div><form id="fmove" data-num="${esc(num)}" data-to="${to}"><label>Причина / коментар<textarea id="mvn" rows="2" placeholder="${to==='repair'?'Напр.: тріснув стіл':'Напр.: заміна на інший'}"></textarea></label><button class="btn wide">${to==='repair'?'Забрати в ремонт':'Забрати на склад'}</button></form>`,'pn:'+num);
 const formSlot=sl=>{const free=Object.values(PR).filter(p=>p.loc==='store'||p.loc==='repair').sort((a,b)=>a.num.localeCompare(b.num,'uk',{numeric:true}));
  sheet(`<div class="sh-h"><div><h2>Вільне місце</h2><small>Стелаж ${esc(rl(sl.slice(0,4)))} · ${FLOOR(+sl[5])}</small></div></div>
- ${canEdit()?`<h3>Поставити принтер зі складу або з ремонту</h3>${free.length?free.map(p=>`<button class="li" data-put="${esc(p.num)}" data-sl="${sl}"><b>№${esc(p.num)} · ${esc(p.kind)}</b><span>${p.loc==='store'?'на складі':'у ремонті'} · <span class="pill ${pst(p.num)}">${SL[pst(p.num)]}</span></span></button>`).join(''):'<p class="empty">На складі й у ремонті принтерів немає.</p>'}
+ ${canEdit()?`<h3>Поставити принтер з ремонту</h3>${free.length?free.map(p=>`<button class="li" data-put="${esc(p.num)}" data-sl="${sl}"><b>№${esc(p.num)} · ${esc(p.kind)}</b><span>${p.loc==='store'?'на складі':'у ремонті'} · <span class="pill ${pst(p.num)}">${SL[pst(p.num)]}</span></span></button>`).join(''):'<p class="empty">У ремонті принтерів немає.</p>'}
  <h3>Або новий принтер</h3><form id="fnew" data-sl="${sl}"><label>Номер<input type="text" id="nnum" inputmode="numeric" autocomplete="off"></label><div class="stc">${TYPES.map(([k,l],i)=>`<label class="opt"><input type="radio" name="nkind" value="${k}" ${i?'':'checked'}><b>${k}</b> — ${l}</label>`).join('')}</div><button class="btn wide">Додати на це місце</button></form>`:'<p class="empty">Місце вільне.</p>'}`,sl.slice(0,4))};
 const formRep=num=>{const open=P.filter(p=>p.num===num&&isOpen(p));
- sheet(`<div class="sh-h"><div><h2>Ремонт · №${esc(num)}</h2><small>${esc(locText(PR[num].loc))}</small></div></div><form id="frep" data-num="${esc(num)}">
- ${open.length?`<h3>Що це</h3><div class="stc">${open.map((p,i)=>`<label class="opt"><input type="radio" name="pp" value="${p.id}" ${i?'':'checked'}>Продовження: ${esc(firstText(p))}</label>`).join('')}<label class="opt"><input type="radio" name="pp" value="new">Нова проблема</label></div>`:'<input type="hidden" name="pp" value="new">'}
- <label id="ltxt" ${open.length?'hidden':''}>Що сталося<textarea id="rtx" rows="2" placeholder="Напр.: не подає філамент"></textarea></label>
- <label>Що зроблено<textarea id="rfx" rows="2" placeholder="Напр.: почистив сопло"></textarea></label>
- <h3>Статус після</h3><div class="stc">${['green','yellow','red'].map((s,i)=>`<label class="opt"><input type="radio" name="rs" value="${s}" ${(open.length?i===0:s==='red')?'checked':''}>${SL[s]}<i style="background:var(--${s==='green'?'grn':s==='yellow'?'yel':'red'})"></i></label>`).join('')}</div>
- <button class="btn wide">Зберегти</button></form>`,'pn:'+num)};
+ sheet(`<div class="sh-h"><div><h2>Ремонт · №${esc(num)}</h2><small>${esc(locText(PR[num].loc))}</small></div></div>
+ ${open.length?`<p class="mut">Після запису принтер стане «Працює». Закриються проблеми: ${open.map(p=>esc(firstText(p))).join('; ')}</p>`:''}
+ <form id="frep" data-num="${esc(num)}"><label>Що зроблено<textarea id="rfx" rows="3" placeholder="Напр.: почистив сопло, замінив ремінь"></textarea></label>
+ <label>Коментар (за бажанням)<textarea id="rcm" rows="2"></textarea></label><button class="btn wide">Зберегти ремонт</button></form>`,'pn:'+num)};
+const formProb=num=>sheet(`<div class="sh-h"><div><h2>Проблема · №${esc(num)}</h2><small>${esc(locText(PR[num].loc))}</small></div></div><form id="fprob" data-num="${esc(num)}">
+ <label>Що сталося<textarea id="ptx" rows="3" placeholder="Напр.: не подає філамент"></textarea></label>
+ <div class="stc">${['red','yellow'].map((s,i)=>`<label class="opt"><input type="radio" name="ps" value="${s}" ${i?'':'checked'}>${SL[s]}<i style="background:var(--${s==='yellow'?'yel':'red'})"></i></label>`).join('')}</div>
+ <button class="btn wide">Зберегти</button></form>`,'pn:'+num);
 const formEdit=num=>{const m=PR[num];sheet(`<div class="sh-h"><div><h2>Принтер №${esc(num)}</h2><small>${esc(locText(m.loc))}</small></div></div><form id="fedit" data-num="${esc(num)}">
  <label>Номер принтера<input type="text" id="enum" value="${esc(num)}" inputmode="numeric" autocomplete="off"></label>
  <h3>Тип принтера</h3><div class="stc">${TYPES.map(([k,l])=>`<label class="opt"><input type="radio" name="ekind" value="${k}" ${(m.kind===k||(!TYPES.some(t=>t[0]===m.kind)&&k==='A1'))?'checked':''}><b>${k}</b> — ${l}</label>`).join('')}</div>
@@ -377,6 +378,7 @@ document.addEventListener('click',async e=>{const c=s=>e.target.closest(s);let b
  if(b=c('[data-slot]'))return formSlot(b.dataset.slot);
  if(b=c('[data-pn]'))return openPrinter(b.dataset.pn);
  if(b=c('[data-rep]'))return formRep(b.dataset.rep);
+ if(b=c('[data-prob]'))return formProb(b.dataset.prob);
  if(b=c('[data-edit]'))return formEdit(b.dataset.edit);
  if(b=c('[data-mv]'))return formMove(b.dataset.mv,b.dataset.to);
  if(c('#who'))return menu();
@@ -395,9 +397,11 @@ document.addEventListener('change',e=>{if(e.target.id==='hdate'){hDay=e.target.v
  if(e.target.name==='ekind'){const mi=$('#emodel');if(mi&&(!mi.value.trim()||/^Bambu Lab (A1|P1S)$/.test(mi.value.trim())))mi.value='Bambu Lab '+e.target.value}
  if(e.target.name==='pp'){const l=$('#ltxt');if(l)l.hidden=e.target.value!=='new';const rs=document.querySelector(`[name=rs][value=${e.target.value==='new'?'red':'green'}]`);if(rs)rs.checked=true}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=id=>($('#'+id)?.value||'').trim();
- if(f.id==='frep'){const num=f.dataset.num,pp=f.querySelector('[name=pp]:checked')?.value||f.querySelector('[name=pp]').value,st=f.querySelector('[name=rs]:checked').value;
-  const ok=pp==='new'?await api('problem_add',{p_num:num,p_text:v('rtx'),p_fix:v('rfx'),p_status:st},'Записано'):await api('problem_update',{p_id:+pp,p_fix:v('rfx'),p_status:st},st==='green'?'Ремонт записано, принтер працює':'Записано');
+ if(f.id==='frep'){const num=f.dataset.num,done=v('rfx'),cm=v('rcm');if(!done)return toast('Напишіть, що зроблено');const fix=cm?`${done} — ${cm}`:done;
+  const open=P.filter(p=>p.num===num&&isOpen(p));busy(true);let ok=true;
+  try{if(open.length){for(const p of open)await rpc('problem_update',{p_token:TOKEN,p_id:p.id,p_fix:fix,p_status:'green'})}else await rpc('problem_add',{p_token:TOKEN,p_num:num,p_text:'Ремонт',p_fix:fix,p_status:'green'});await load();toast('Ремонт записано')}catch(er){ok=false;toast(er.message)}finally{busy(false)}
   if(ok)openPrinter(num);return}
+ if(f.id==='fprob'){const num=f.dataset.num;if(await api('problem_add',{p_num:num,p_text:v('ptx'),p_fix:'',p_status:f.querySelector('[name=ps]:checked').value},'Проблему записано'))openPrinter(num);return}
  if(f.id==='fedit'){const old=f.dataset.num,n=v('enum');if(await api('printer_save',{p_old:old,p_num:n,p_kind:f.querySelector('[name=ekind]:checked')?.value||'A1',p_model:v('emodel'),p_loc:null},'Збережено'))openPrinter(n);return}
  if(f.id==='fmove'){const num=f.dataset.num,to=f.dataset.to,from=PR[num].loc;if(await api('printer_move',{p_num:num,p_to:to,p_note:v('mvn')},to==='repair'?`№${num} — у ремонті`:`№${num} — на складі`)){isSlot(from)?openRack(from.slice(0,4)):openPrinter(num)}return}
  if(f.id==='fplace'){const num=f.dataset.num,sl=$('#plsel').value;if(!sl)return;if(await api('printer_move',{p_num:num,p_to:sl,p_note:''},`№${num} поставлено: стелаж ${rl(sl.slice(0,4))}`))openRack(sl.slice(0,4));return}
