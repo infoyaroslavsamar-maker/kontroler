@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#23384c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -157,6 +157,9 @@ body.busy form button{pointer-events:none;opacity:.6}
 .pi.mv{border-left:5px solid var(--mut)}.he.mv::before{background:var(--mut)}
 select{min-height:48px}
 #fplace select{flex:1 1 180px;margin-top:0}
+html,body,button,a,input,select,textarea,label,svg,.rk{touch-action:manipulation}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.card.code h3{font-size:15px;margin:14px 0 4px}.card.code p{margin:0 0 6px;line-height:1.45}.card.code .btn{margin-top:10px}.card.code h2{font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}.card.code a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);font-weight:600}.codeinfo{font-size:14px;margin:-4px 0 10px;line-height:1.4}.codeinfo:empty{display:none}.seg{grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
@@ -280,7 +283,7 @@ const plan=()=>{const fr=q?new Set(findNums(q).map(n=>rackOf(PR[n].loc)).filter(
   return `<button class="rk ${cls}" data-rack="${r.id}" style="left:${r.x/7.35}%;top:${r.y/13.4}%;width:${r.w/7.35}%;height:${r.h/13.4}%" aria-label="Стелаж ${esc(rl(r.id))}">${esc(rl(r.id))}</button>`}).join('')}</div>`};
 
 /* ---------- views ---------- */
-const tabs=()=>`<div class="seg">${[['shop','Цех'],['hist','Історія'],['pr','Принтер']].map(([k,l])=>`<button data-tab="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}</div>`;
+const tabs=()=>`<div class="seg">${[['shop','Цех'],['hist','Історія'],['pr','Принтер'],['codes','Коди']].map(([k,l])=>`<button data-tab="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}</div>`;
 const banner=()=>DEMO?'<div class="demo">Демо-режим: тестові дані, зміни не зберігаються.</div>':'';
 const vLogin=()=>{const s=lsel&&PEOPLE.find(x=>x.id===lsel);return `<div class="login">${DEMO?'<div class="demo">Демо-режим. PIN: Зміна 1 — 1111, Зміна 2 — 2222, Зміна 3 — 3333, адміністратор — 000000.</div>':''}<h1>Вхід</h1><p class="mut">Виберіть свою зміну та введіть PIN.</p><div class="ul">${PEOPLE.map(x=>`<button class="uname ${lsel===x.id?'on':''}" data-lu="${x.id}">${esc(x.name)}${x.role==='admin'?'<small>Адміністратор</small>':''}</button>`).join('')||'<p class="empty">Завантаження…</p>'}</div>
  ${s?`<div class="pin" id="pinbox"><p>PIN для <b>${esc(s.name)}</b></p><div class="dots">${Array.from({length:Math.max(4,pin.length)},(_,i)=>`<i class="${pin.length>i?'f':''}"></i>`).join('')}</div>${pinErr?`<p class="rem">${esc(pinErr)}</p>`:''}<div class="kp">${['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>`<button data-k="${k}" ${k==='ok'?'class="okk"':''} aria-label="${k==='del'?'Стерти':k==='ok'?'Увійти':k}">${k==='del'?'←':k==='ok'?'Увійти':k}</button>`).join('')}</div></div>`:''}</div>`};
@@ -316,11 +319,115 @@ const vHist=()=>{const now=new Date();const d0=new Date(now.getFullYear(),now.ge
  <div class="chips" style="margin-top:10px"><button data-hw="" class="${!hWho?'on':''}">Усі зміни</button>${U.filter(x=>x.active!==false).map(x=>`<button data-hw="${x.id}" class="${hWho===x.id?'on':''}">${esc(x.name)}</button>`).join('')}</div>
  <p class="mut">${ev.length} записів</p>${h||'<p class="empty">За цими умовами записів немає.</p>'}`};
 const mvText=m=>m.f===m.to?(m.note||'Змінено'):!m.f?`Новий принтер → ${locText(m.to)}`:m.to==='store'?'Забрали на склад':m.to==='repair'?'Забрали в ремонт':`Поставили: ${locText(m.to)}`;
+// ===== Довідник кодів помилок Bambu Lab =====
+const HMS_MOD={'03':'Рух, нагрів, вентилятори','05':'Головна плата: мережа, карта пам’яті, камера, екран','07':'AMS (система подачі для P1S)','08':'Друкуюча голова','0C':'Лідар (лише X1)','12':'AMS lite (система подачі для A1)'};
+const HMS_LVL={'0001':['red','Помилка — друк зупинено, потрібне втручання'],'0002':['yellow','Попередження — друк на паузі, після усунення можна продовжити'],'0003':['green','Інформація — друк не зупиняється']};
+// Розділи (модуль+частина) для кодів, яких немає в довіднику
+const HMS_PART={
+ '0300-01':['Стіл (нагрів)','Перевірте шлейф і роз’єм столу, чи не пошкоджені дроти біля шарніра. Подивіться, чи гріється стіл до заданої температури.'],
+ '0300-02':['Сопло / хотенд (нагрів)','Перевірте, чи правильно вставлений хотенд, роз’єми нагрівача й термістора, цілісність дротів.'],
+ '0300-03':['Вентилятор хотенда','Перевірте, чи вільно крутиться вентилятор, чи немає пластику/пилу в лопатях, чи щільно сидить роз’єм.'],
+ '0300-04':['Вентилятор обдуву деталі','Перевірте, чи вільно крутиться вентилятор, приберіть нитки пластику, перевірте роз’єм.'],
+ '0300-06':['Мотор осі (A)','Перевірте роз’єм мотора й кабель, чи немає заїдання по осі.'],
+ '0300-07':['Мотор осі (B)','Перевірте роз’єм мотора й кабель, чи немає заїдання по осі.'],
+ '0300-08':['Мотор осі Z','Перевірте роз’єм мотора Z, чи немає сміття під столом і на гвинтах.'],
+ '0300-0A':['Датчик тиску столу 1','Не торкайтеся принтера під час калібрування, перевірте, чи нічого не тисне на стіл.'],
+ '0300-0B':['Датчик тиску столу 2','Не торкайтеся принтера під час калібрування, перевірте, чи нічого не тисне на стіл.'],
+ '0300-0C':['Датчик тиску столу 3','Не торкайтеся принтера під час калібрування, перевірте, чи нічого не тисне на стіл.'],
+ '0300-10':['Резонанс осі X','Перевірте натяг ременя X і чи немає люфту.'],
+ '0300-11':['Резонанс осі Y','Перевірте натяг ременя Y і чи немає люфту.'],
+ '0300-12':['Друкуюча голова (корпус)','Перевірте, чи на місці передня кришка голови.'],
+ '0500-01':['Карта пам’яті / камера','Перевірте карту пам’яті (вставити ще раз, звільнити місце, відформатувати) і кабель камери.'],
+ '0500-02':['Мережа / облік','Перевірте Wi-Fi і прив’язку принтера до облікового запису.'],
+ '0500-03':['Система / екран','Перезавантажте принтер. Якщо повторюється — оновіть прошивку.'],
+ '07':['AMS (P1S)','Перевірте, чи не заплутався філамент на котушці, чи не зламався в трубці, чи вільно крутиться котушка.'],
+ '12':['AMS lite (A1)','Перевірте, чи не заплутався філамент на котушці, чи не зламався в трубці, чи вільно крутиться котушка.']
+};
+// Відомі коди: [що означає, що перевірити]
+const HMS_DB={
+ '0300-0100-0001-0001':['Стіл: нагрівач, ймовірно, коротке замикання.','Вимкніть принтер. Огляньте шлейф і роз’єм столу на підгоряння. Якщо пошкоджено — заміна столу/шлейфа.'],
+ '0300-0100-0001-0003':['Стіл перегрівся.','Вимкніть живлення, дайте охолонути. Перевірте термістор і плату керування нагрівом.'],
+ '0300-0100-0001-0006':['Стіл: датчик температури, ймовірно, коротке замикання.','Перевірте роз’єм і дроти термістора столу. Часто допомагає заміна шлейфа/столу.'],
+ '0300-0100-0001-0007':['Стіл: обрив датчика температури.','Перевірте, чи вставлений роз’єм столу, чи не перебитий кабель біля руху столу.'],
+ '0300-0100-0001-000A':['Стіл: проблема з керуванням нагрівом, можлива несправність силової (AC) плати.','Перевірте роз’єми між платами. Якщо не допомогло — заміна AC-плати.'],
+ '0300-0200-0001-0009':['Сопло: хотенд, схоже, не встановлено.','Перевірте, чи хотенд вставлений до кінця і закріплений, чи підключено роз’єм нагрівача.'],
+ '0300-0300-0001-0001':['Вентилятор хотенда стоїть або крутиться надто повільно.','Перевірте лопаті на пластик і пил, роз’єм. Якщо не крутиться вільно — замінити вентилятор.'],
+ '0300-0300-0002-0002':['Вентилятор хотенда крутиться повільно.','Почистіть вентилятор від пилу й пластику. Якщо повторюється — замінити.'],
+ '0300-0400-0002-0001':['Вентилятор обдуву деталі стоїть або крутиться надто повільно.','Приберіть пластик з лопатей, перевірте роз’єм. Якщо не допомогло — замінити вентилятор.'],
+ '0300-3100-0001-0001':['Вентилятор обдуву деталі стоїть або крутиться надто повільно.','Приберіть пластик з лопатей, перевірте роз’єм. Якщо не допомогло — замінити вентилятор.'],
+ '0300-0600-0001-0001':['Мотор A: обрив ланцюга.','Перевірте, чи щільно вставлений роз’єм мотора і чи цілий кабель. Якщо все ціле — мотор.'],
+ '0300-0A00-0001-0001':['Датчик тиску столу 1: надто висока чутливість.','Перевірте, чи нічого не торкається столу, повторіть калібрування.'],
+ '0300-0B00-0001-0001':['Датчик тиску столу 2: надто висока чутливість.','Перевірте, чи нічого не торкається столу, повторіть калібрування.'],
+ '0300-0C00-0001-0001':['Датчик тиску столу 3: надто висока чутливість.','Перевірте, чи нічого не торкається столу, повторіть калібрування.'],
+ '0300-0A00-0001-0004':['Під час перевірки датчика тиску було стороннє втручання.','Не торкайтеся принтера під час калібрування. Перевірте, чи не перетягнуті гвинти столу.'],
+ '0300-1000-0002-0001':['Низька частота резонансу осі X.','Найчастіше ослаб ремінь X — перевірте й підтягніть.'],
+ '0300-1200-0002-0001':['Відпала передня кришка друкуючої голови.','Поставте кришку на місце, перевірте магніти/кріплення.'],
+ '0500-0100-0002-0002':['Камера не підключена.','Перевірте кабель камери з обох боків.'],
+ '0500-0100-0002-0003':['Камера несправна.','Перепідключіть кабель камери, перезавантажте принтер. Якщо повторюється — заміна камери.'],
+ '0500-0100-0003-0004':['На карті пам’яті мало місця.','Видаліть старі файли або відформатуйте карту.'],
+ '0500-0100-0003-0005':['Помилка карти пам’яті.','Вийміть і вставте карту. Якщо повторюється — відформатуйте або замініть.'],
+ '0500-0100-0003-0006':['Карта пам’яті не відформатована.','Відформатуйте карту на принтері.'],
+ '0500-0300-0001-000A':['Збій стану системи.','Перезавантажте. Якщо не допомогло — скидання до заводських налаштувань.'],
+ '0500-0300-0001-000B':['Несправність екрана.','Перевірте шлейф екрана, перезавантажте принтер.'],
+ '0500-0300-0002-000C':['Збій Wi-Fi модуля.','Вимкніть і увімкніть Wi-Fi у налаштуваннях принтера, перезавантажте.'],
+ // короткі коди помилок (8 знаків)
+ '0300-4000':['Не вдалося знайти нуль осі Z — друк зупинено.','Перевірте, чи нічого не заважає столу, чи чисте сопло (налиплий пластик заважає), чи вільно рухається Z.'],
+ '0300-4001':['Принтер не дочекався, поки охолоне сопло перед пошуком нуля.','Перевірте вентилятор хотенда. Перезапустіть друк.'],
+ '0300-4002':['Не вдалося виміряти рівень столу.','Почистіть сопло й стіл, перевірте, чи пластина лежить рівно. Повторіть калібрування.'],
+ '0300-4005':['Проблема з вентилятором хотенда.','Почистіть вентилятор, перевірте роз’єм.'],
+ '0300-4006':['Сопло, схоже, забите.','Прочистіть сопло (холодна протяжка) або замініть хотенд.'],
+ '0300-4009':['Не вдалося знайти нуль осей X/Y.','Перевірте, чи вільно рухається голова, чи немає сміття на напрямних, натяг ременів.'],
+ '0300-400A':['Не вдалося визначити резонанс (калібрування вібрацій).','Перевірте натяг ременів і щоб нічого не торкалося принтера. Повторіть калібрування.'],
+ '0300-400D':['Не вдалося продовжити друк після вимкнення світла.','Почніть друк спочатку, приберіть недодрукований виріб.'],
+ '0300-8003':['Камера помітила «спагеті» — друк зірвався.','Перевірте прилипання до столу (чистота пластини, клей), чи не відірвалась деталь.'],
+ '0300-8007':['Друк не завершився через вимкнення світла.','Вирішіть: продовжити або почати знову.'],
+ '0300-8008':['Проблема з температурою сопла.','Перевірте роз’єми нагрівача й термістора хотенда.'],
+ '0300-800A':['Камера помітила купу відходів біля зливу.','Почистіть місце зливу пластику (за принтером).'],
+ '0300-8010':['Проблема з вентилятором хотенда.','Почистіть вентилятор, перевірте роз’єм.'],
+ '0500-403A':['Надто холодно в приміщенні.','Підніміть температуру в цеху або зачекайте.'],
+ '0500-C010':['Помилка читання/запису карти пам’яті.','Вийміть і вставте карту або замініть її.']
+};
+// Короткі коди AMS / AMS lite за кінцівкою
+const AMS_TAIL={
+ '8001':['Не вдалося відрізати філамент.','Перевірте ніж різака в голові, чи не забитий він пластиком.'],
+ '8002':['Ніж різака застряг.','Звільніть ніж різака, приберіть залишки пластику.'],
+ '8010':['Перевантажено мотор подачі AMS.','Найчастіше заплутався філамент на котушці або котушка застрягла. Розплутайте, перевірте, чи вільно крутиться.'],
+ '8011':['Закінчився філамент.','Поставте нову котушку.'],
+ '8012':['Не вдалося прочитати схему слотів AMS.','Повторіть спробу, перевірте з’єднання AMS.']
+};
+const AMS_FEED=['Проблема з подачею або витягуванням філаменту.','Перевірте, чи не зламався філамент у трубці чи екструдері, чи не застрягла котушка, чи не забитий екструдер.'];
+
+const normCode=raw=>{const h=(raw||'').toUpperCase().replace(/^HMS[_\s-]*/,'').replace(/[^0-9A-F]/g,'');
+ if(h.length===16)return{kind:'hms',code:h.match(/.{4}/g).join('-')};
+ if(h.length===8)return{kind:'err',code:h.slice(0,4)+'-'+h.slice(4)};
+ return null};
+const lookCode=raw=>{const n=normCode(raw);if(!n)return null;const c=n.code,r={...n,mod:null,lvl:null,part:null,known:HMS_DB[c]||null};
+ const mid=c.slice(0,2);r.mod=HMS_MOD[mid]||null;
+ if(n.kind==='hms'){r.lvl=HMS_LVL[c.slice(10,14)]||null;r.part=HMS_PART[c.slice(0,7)]||HMS_PART[mid]||null;
+  r.wiki=`https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${c.replace(/-/g,'_')}`}
+ else{if(!r.known&&(mid==='07'||mid==='12')){const t=c.slice(5);r.known=AMS_TAIL[t]||(/^800[3-7]$/.test(t)?AMS_FEED:null)}
+  r.part=HMS_PART[c.slice(0,7)]||HMS_PART[mid]||null;r.wiki='https://wiki.bambulab.com/en/hms/error-code'}
+ return r};
+const codeSeen=c=>{const out=[];P.forEach(p=>{if(p.h.some(e=>(e.text||'').includes(c)||(e.fix||'').includes(c))){const g=p.h.filter(e=>e.status==='green').pop();out.push({num:p.num,t:p.h[0].t,fix:g?g.fix:''})}});return out.sort((a,b)=>b.t-a.t)};
+let cq='';
+const codeCard=(raw,withSeen=true)=>{const r=lookCode(raw);if(!r)return `<p class="empty">Введіть код повністю: 16 знаків (HMS, напр. 0300-0100-0001-0001) або 8 знаків (напр. 0300-4006).</p>`;
+ const seen=withSeen?codeSeen(r.code):[];
+ return `<section class="card code">
+  <div class="sh-h"><div><h2>${esc(r.code)}</h2><small>${esc(r.mod||'Невідомий модуль')}</small></div>${r.lvl?`<span class="pill ${r.lvl[0]}">${r.lvl[0]==='red'?'Помилка':r.lvl[0]==='yellow'?'Попередження':'Інформація'}</span>`:''}</div>
+  ${r.known?`<h3>Що означає</h3><p>${esc(r.known[0])}</p><h3>Що перевірити</h3><p>${esc(r.known[1])}</p>`
+   :`<p class="mut">Точного опису цього коду в довіднику немає.</p>${r.part?`<h3>Вузол: ${esc(r.part[0])}</h3><p>${esc(r.part[1])}</p>`:''}`}
+  ${r.lvl?`<p class="mut">${esc(r.lvl[1])}</p>`:''}
+  <a class="btn ghost wide" href="${r.wiki}" target="_blank" rel="noopener">Відкрити опис на Bambu Wiki</a>
+  ${withSeen?`<h3>У вашому цеху</h3>${seen.length?seen.map(s=>`<button class="li" data-pn="${esc(s.num)}"><b>№${esc(s.num)}</b><span>${esc(dt(s.t))}${s.fix?' · '+esc(s.fix):' · ще не відремонтовано'}</span></button>`).join(''):'<p class="mut">Цей код ще не записували.</p>'}`:''}
+ </section>`};
+const vCodes=()=>`${banner()}${tabs()}<div class="search"><input type="text" id="cq" value="${esc(cq)}" placeholder="Код помилки, напр. 0300-4006" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Код помилки">${cq?'<button class="clr" data-cclr="1" aria-label="Очистити">×</button>':''}</div>
+ ${cq?codeCard(cq):`<p class="mut">Код видно на екрані принтера або в Bambu Handy. Можна вводити з тире, пробілами або без них.</p>`}`;
+
 const render=()=>{if(!me){$('#who').hidden=true;$('#main').innerHTML=vLogin();return}
  if(!loaded){$('#main').innerHTML='<p class="empty">Завантаження…</p>';return}
  $('#who').hidden=false;$('#who').innerHTML=`<span>${esc(u(me).name)}</span>${ROLE==='admin'?'':'<small>записує ремонти</small>'}`;
- const a=document.activeElement,keep=a&&a.id&&['q','hnum','pq'].includes(a.id)?[a.id,a.selectionStart]:null;
- $('#main').innerHTML=view==='hist'?vHist():view==='pr'?vPr():vMain();
+ const a=document.activeElement,keep=a&&a.id&&['q','hnum','pq','cq'].includes(a.id)?[a.id,a.selectionStart]:null;
+ $('#main').innerHTML=view==='hist'?vHist():view==='pr'?vPr():view==='codes'?vCodes():vMain();
  if(keep){const i=$('#'+keep[0]);if(i){i.focus();try{i.setSelectionRange(keep[1],keep[1])}catch(e){}}}};
 
 /* ---------- sheets ---------- */
@@ -356,6 +463,7 @@ const formRep=num=>{const open=P.filter(p=>p.num===num&&isOpen(p));
  <form id="frep" data-num="${esc(num)}"><label>Що зроблено<textarea id="rfx" rows="3" placeholder="Напр.: почистив сопло, замінив ремінь"></textarea></label>
  <label>Коментар (за бажанням)<textarea id="rcm" rows="2"></textarea></label><button class="btn wide">Зберегти ремонт</button></form>`,'pn:'+num)};
 const formProb=num=>sheet(`<div class="sh-h"><div><h2>Проблема · №${esc(num)}</h2><small>${esc(locText(PR[num].loc))}</small></div></div><form id="fprob" data-num="${esc(num)}">
+ <label>Код помилки (якщо є)<input type="text" id="pcode" placeholder="Напр. 0300-4006" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div id="pcodeinfo" class="codeinfo"></div>
  <label>Що сталося<textarea id="ptx" rows="3" placeholder="Напр.: не подає філамент"></textarea></label>
  <div class="stc">${['red','yellow'].map((s,i)=>`<label class="opt"><input type="radio" name="ps" value="${s}" ${i?'':'checked'}>${SL[s]}<i style="background:var(--${s==='yellow'?'yel':'red'})"></i></label>`).join('')}</div>
  <button class="btn wide">Зберегти</button></form>`,'pn:'+num);
@@ -394,6 +502,7 @@ document.addEventListener('click',async e=>{const c=s=>e.target.closest(s);let b
  if(b=c('[data-tab]')){view=b.dataset.tab;render();scrollTo(0,0);return}
  if(b=c('[data-pq]')){pq=b.dataset.pq;render();scrollTo(0,0);return}
  if(c('[data-pclr]')){pq='';render();return}
+ if(c('[data-cclr]')){cq='';render();return}
  if(b=c('[data-hd]')){hDay=b.dataset.hd;render();return}
  if(b=c('[data-hw]')){hWho=b.dataset.hw;render();return}
  if(b=c('[data-list]'))return openList(b.dataset.list);
@@ -414,7 +523,7 @@ document.addEventListener('click',async e=>{const c=s=>e.target.closest(s);let b
  if(c('[data-refresh]')){busy(true);load().then(()=>toast('Оновлено')).catch(er=>toast(er.message)).finally(()=>busy(false));return}
  if(c('[data-logout]')){const t=TOKEN;saveTok(null);me=null;loaded=false;lsel=null;close();render();if(t)rpc('logout',{p_token:t}).catch(()=>{});loadPeople();return}
 });
-document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value.trim();render();return}if(e.target.id==='q'){q=e.target.value.trim();filt='';render()}if(e.target.id==='hnum'){hNum=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value.trim();render();return}if(e.target.id==='cq'){cq=e.target.value.trim();render();return}if(e.target.id==='pcode'){const o=$('#pcodeinfo');if(o){const r=lookCode(e.target.value);o.innerHTML=r?(r.known?`<b>${esc(r.code)}</b>: ${esc(r.known[0])}<br><span class="mut">${esc(r.known[1])}</span>`:`<b>${esc(r.code)}</b>: точного опису немає${r.part?' · вузол: '+esc(r.part[0]):''}`):''}return}if(e.target.id==='q'){q=e.target.value.trim();filt='';render()}if(e.target.id==='hnum'){hNum=e.target.value.trim();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-pn],g[data-slot]')){e.preventDefault();e.target.dataset.pn?openPrinter(e.target.dataset.pn):formSlot(e.target.dataset.slot)}
  if(e.target.id==='q'&&e.key==='Enter'){const f=findNums(q);if(f.length===1)openPrinter(f[0])}
@@ -427,7 +536,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   const open=P.filter(p=>p.num===num&&isOpen(p));busy(true);let ok=true;
   try{if(open.length){for(const p of open)await rpc('problem_update',{p_token:TOKEN,p_id:p.id,p_fix:fix,p_status:'green'})}else await rpc('problem_add',{p_token:TOKEN,p_num:num,p_text:'Ремонт',p_fix:fix,p_status:'green'});await load();toast('Ремонт записано')}catch(er){ok=false;toast(er.message)}finally{busy(false)}
   if(ok)openPrinter(num);return}
- if(f.id==='fprob'){const num=f.dataset.num;if(await api('problem_add',{p_num:num,p_text:v('ptx'),p_fix:'',p_status:f.querySelector('[name=ps]:checked').value},'Проблему записано'))openPrinter(num);return}
+ if(f.id==='fprob'){const num=f.dataset.num,cn=normCode(v('pcode')),lk=cn&&lookCode(cn.code);if(v('pcode')&&!cn)return toast('Код має бути 16 або 8 знаків');const ptxt=[cn?`[${cn.code}]`:'',v('ptx')||(lk&&lk.known?lk.known[0]:'')].filter(Boolean).join(' ');if(!ptxt)return toast('Опишіть, що сталося');if(await api('problem_add',{p_num:num,p_text:ptxt,p_fix:'',p_status:f.querySelector('[name=ps]:checked').value},'Проблему записано'))openPrinter(num);return}
  if(f.id==='fedit'){const old=f.dataset.num,n=v('enum');if(await api('printer_save',{p_old:old,p_num:n,p_kind:f.querySelector('[name=ekind]:checked')?.value||'A1',p_model:v('emodel'),p_loc:null},'Збережено'))openPrinter(n);return}
  if(f.id==='fmove'){const num=f.dataset.num,to=f.dataset.to,from=PR[num].loc;if(await api('printer_move',{p_num:num,p_to:to,p_note:v('mvn')},to==='repair'?`№${num} — у ремонті`:`№${num} — на складі`)){isSlot(from)?openRack(from.slice(0,4)):openPrinter(num)}return}
  if(f.id==='fplace'){const num=f.dataset.num,sl=$('#plsel').value;if(!sl)return;if(await api('printer_move',{p_num:num,p_to:sl,p_note:''},`№${num} поставлено: стелаж ${rl(sl.slice(0,4))}`))openRack(sl.slice(0,4));return}
@@ -442,7 +551,12 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 setInterval(()=>{if(TOKEN&&me&&$('#ov').hidden&&!document.hidden&&!(document.activeElement&&document.activeElement.matches('input,textarea')))load().catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&me)load().catch(()=>{})});
 if(TOKEN){busy(true);load().catch(e=>{toast(e.message);if(!me){saveTok(null);loadPeople()}}).finally(()=>busy(false))}else loadPeople();
+const BUILD='1797932101';
+const chkUpd=async()=>{if(DEMO)return;try{const t=await (await fetch(location.pathname+'?n='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+m[1])}catch(e){}};
+chkUpd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
+// end-upd
 }
+
 
 </script>
 </body>
